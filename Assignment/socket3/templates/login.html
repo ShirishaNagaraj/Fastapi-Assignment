@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>Client Login (Common Page)</h2>
+
+<input id="uid" placeholder="User ID"><br><br>
+<input id="username" placeholder="Name"><br><br>
+<button onclick="login()">Login</button>
+
+<script>
+function login() {
+  const id = document.getElementById("uid").value.trim();
+  const username = document.getElementById("username").value.trim();
+
+  if (!id || !username) {
+    alert("Enter User ID and Name");
+    return;
+  }
+
+  // Open a new window for THIS client
+  window.open(`/chat/${id}/${username}`, "_blank");
+}
+</script>
+
+</body>
+</html>

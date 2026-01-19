@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Server Dashboard</title>
+  <style>
+    body { font-family: Arial; }
+    #clients li { cursor: pointer; padding: 5px; }
+    #clients li.selected { background-color: #d0ebff; font-weight: bold; }
+  </style>
+</head>
+
+<body>
+
+<h2>Server Dashboard</h2>
+
+<h3>Active Clients</h3>
+<ul id="clients"></ul>
+
+<hr>
+
+<h3>Chat Window</h3>
+<ul id="chat"></ul>
+
+<input id="reply" placeholder="Message to client">
+<button onclick="sendMessage()">Send</button>
+
+<script>
+const ws = new WebSocket("ws://localhost:8000/ws/server");
+
+const clientsList = document.getElementById("clients");
+const chatList = document.getElementById("chat");
+
+let selectedClientId = null;
+let clientElements = {};
+let chatHistory = {};   // 🔹 PER CLIENT CHAT STORAGE
+
+// ---------------- RECEIVE EVENTS ----------------
+ws.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+
+  // CLIENT LOGIN
+  if (data.type === "login") {
+    if (!chatHistory[data.id]) {
+      chatHistory[data.id] = [];
+    }
+
+    const li = document.createElement("li");
+    li.innerText = `${data.name} (${data.id})`;
+    li.onclick = () => selectClient(data.id);
+
+    clientsList.appendChild(li);
+    clientElements[data.id] = li;
+
+    chatHistory[data.id].push(`🟢 ${data.name} joined`);
+  }
+
+  // CLIENT MESSAGE
+  if (data.type === "message") {
+    const msg = `${data.name}: ${data.message}`;
+    chatHistory[data.id].push(msg);
+
+    if (selectedClientId === data.id) {
+      renderChat(data.id);
+    }
+  }
+
+  // CLIENT LOGOUT
+  if (data.type === "logout") {
+    chatHistory[data.id].push(`🔴 ${data.name} left`);
+
+    if (selectedClientId === data.id) {
+      renderChat(data.id);
+    }
+  }
+};
+
+// ---------------- SELECT CLIENT ----------------
+function selectClient(clientId) {
+  selectedClientId = clientId;
+
+  // highlight
+  for (const id in clientElements) {
+    clientElements[id].classList.remove("selected");
+  }
+  clientElements[clientId].classList.add("selected");
+
+  renderChat(clientId);
+}
+
+// ---------------- RENDER CHAT ----------------
+function renderChat(clientId) {
+  chatList.innerHTML = "";
+
+  (chatHistory[clientId] || []).forEach(msg => {
+    const li = document.createElement("li");
+    li.innerText = msg;
+    chatList.appendChild(li);
+  });
+}
+
+// ---------------- SEND MESSAGE ----------------
+function sendMessage() {
+  const message = document.getElementById("reply").value;
+
+  if (!selectedClientId) {
+    alert("Select a client first");
+    return;
+  }
+  if (!message) return;
+
+  ws.send(JSON.stringify({
+    to: selectedClientId,
+    message: message
+  }));
+
+  chatHistory[selectedClientId].push(`SERVER: ${message}`);
+  renderChat(selectedClientId);
+
+  document.getElementById("reply").value = "";
+}
+</script>
+
+</body>
+</html>

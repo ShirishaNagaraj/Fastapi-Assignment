@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h3>Chat with Server</h3>
+
+<ul id="chat"></ul>
+
+<input id="msg" placeholder="Message">
+<button onclick="send()">Send</button>
+
+<script>
+const userId = "{{ user_id }}";
+const name = "{{ name }}";
+
+const ws = new WebSocket("ws://localhost:8000/ws/client");
+
+ws.onopen = () => {
+  ws.send(JSON.stringify({
+    id: userId,
+    name: name
+  }));
+};
+
+ws.onmessage = (e) => {
+  const li = document.createElement("li");
+  li.innerText = e.data;
+  chat.appendChild(li);
+};
+
+function send() {
+  ws.send(JSON.stringify({ message: msg.value }));
+  msg.value = "";
+}
+</script>
+
+</body>
+</html>
